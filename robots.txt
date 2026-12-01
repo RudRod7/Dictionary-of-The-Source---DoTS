@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dictionary-of-the-source-dots.vercel.app/sitemap.xml

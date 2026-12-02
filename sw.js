@@ -4,7 +4,7 @@
 // via localStorage dans index.html, car elles viennent de Supabase et
 // changent plus souvent que les fichiers de l'application.
 
-const CACHE_NAME = 'dots-shell-v13';
+const CACHE_NAME = 'dots-shell-v14';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -42,9 +42,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Uniquement les requêtes GET de même origine (coquille de l'app, polices).
+  // Uniquement les requêtes GET.
   if (event.request.method !== 'GET') return;
 
+  // Page principale : réseau d'abord (toujours la dernière version en ligne),
+  // puis cache si hors-ligne. Plus besoin de changer le numéro de version
+  // à chaque modification de index.html.
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Autres fichiers (icônes, polices...) : cache d'abord.
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
